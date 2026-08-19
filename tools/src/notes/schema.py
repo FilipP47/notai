@@ -14,6 +14,7 @@ build_* factories at the bottom are how you get a usable class.
 
 import datetime as dt
 import enum
+from collections.abc import Sequence
 from typing import Annotated
 
 from pydantic import BaseModel, Field, ValidationError, create_model, field_validator
@@ -134,9 +135,33 @@ def build_note(tags: type[enum.Enum]) -> type[NoteBase]:
     return create_model("Note", __base__=NoteBase, tags=(list[tags], ...))
 
 
-def build_extraction(tags: type[enum.Enum]) -> type[ExtractionBase]:
-    """The extraction model, with the runtime vocabulary as its tags type."""
-    return create_model("Extraction", __base__=ExtractionBase, tags=(list[tags], ...))
+def _related_type(stems: Sequence[str]):
+    """FR-19: related entries come from the filenames that exist in problems/.
+
+    Built as an enum for the same reason the vocabulary is: it reaches the JSON
+    schema, so the backend is handed the legal values rather than being asked
+    to remember them, and an illegal one is a validation error the retry loop
+    already knows how to handle.
+    """
+    if not stems:
+        # Nothing to link to yet. An empty list is the only legal value.
+        return Annotated[list[str], Field(max_length=0)]
+    choice = enum.Enum("RelatedNote", {stem: stem for stem in sorted(stems)}, type=str)
+    return list[choice]
+
+
+def build_extraction(
+    tags: type[enum.Enum], related: Sequence[str] | None = None
+) -> type[ExtractionBase]:
+    """The extraction model, bound to this run's vocabulary and note list.
+
+    related defaults to unconstrained, which is what the schema tests want.
+    The pipeline always passes the real filenames.
+    """
+    fields = {"tags": (list[tags], ...)}
+    if related is not None:
+        fields["related"] = (_related_type(related), [])
+    return create_model("Extraction", __base__=ExtractionBase, **fields)
 
 
 def first_error(err: ValidationError) -> str:

@@ -31,24 +31,19 @@ def test_adding_a_tag_to_the_yaml_makes_it_valid(tmp_path, minimal_note, write_t
     ]
 
 
-def test_the_vocabulary_is_the_schema_type(tags):
+def test_the_vocabulary_is_the_schema_type(tags, sample_tags):
     """FR-10: tags.yml is loaded into a Python Enum used as the schema type."""
     import enum
 
     assert issubclass(tags, enum.Enum)
-    assert sorted(t.value for t in tags) == sorted(
-        ["array", "hashing", "two-pointers", "graph", "dynamic-programming"]
-    )
+    assert sorted(t.value for t in tags) == sorted(sample_tags)
 
 
-def test_the_vocabulary_reaches_the_json_schema(note_model):
+def test_the_vocabulary_reaches_the_json_schema(note_model, sample_tags):
     """FR-12: the backend is handed the full vocabulary, which is how it can
     only choose from it. The enum values must survive into the JSON schema."""
     schema = note_model.model_json_schema()
     enum_values = {
         tuple(sorted(d["enum"])) for d in schema.get("$defs", {}).values() if "enum" in d
     }
-    assert (
-        tuple(sorted(["array", "hashing", "two-pointers", "graph", "dynamic-programming"]))
-        in enum_values
-    )
+    assert tuple(sorted(sample_tags)) in enum_values

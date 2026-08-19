@@ -104,12 +104,9 @@ def _sections(note) -> list[dict]:
     ]
 
 
-def render_note(note) -> str:
-    """Render a note model to the markdown that lands in problems/."""
-    data = _frontmatter(note)
-    assert tuple(data) == FRONTMATTER_FIELDS, "frontmatter order must be fixed"
-
-    frontmatter = yaml.dump(
+def dump_frontmatter(data: dict) -> str:
+    """YAML for a frontmatter block: fixed order, nulls as blanks."""
+    return yaml.dump(
         data,
         Dumper=_Dumper,
         sort_keys=False,
@@ -117,6 +114,14 @@ def render_note(note) -> str:
         default_flow_style=False,
         width=1000,
     )
+
+
+def render_note(note) -> str:
+    """Render a note model to the markdown that lands in problems/."""
+    data = _frontmatter(note)
+    assert tuple(data) == FRONTMATTER_FIELDS, "frontmatter order must be fixed"
+
+    frontmatter = dump_frontmatter(data)
 
     env = Environment(
         loader=FileSystemLoader(_TEMPLATES),

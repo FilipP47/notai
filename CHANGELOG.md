@@ -48,6 +48,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md#releasing) for the exact steps.
   `related` entries that point at nothing, sessions whose problem has no note,
   and notes that have drifted from their earliest practice session. It reports
   everything it finds, not just the first thing, and exits non-zero.
+- The model is chosen with `NOTES_MODEL`, a `provider/model` string. Its
+  provider's API key is read from the environment, and a missing one is
+  reported by name before any file is read.
+- A proposal that fails validation is sent back to the model with the error,
+  up to three attempts, then the run stops without writing anything.
 - `notes lint` also reports any non-ASCII character in a note or the index,
   with the file, line, column, and the codepoint, so the report itself stays
   readable in a plain terminal.

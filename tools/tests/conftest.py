@@ -6,9 +6,19 @@ from pathlib import Path
 import pytest
 import yaml
 
-# A small stand-in vocabulary. Real tags.yml has ~40; these five are enough to
-# prove the loading rules, and a short list keeps failure output readable.
-SAMPLE_TAGS = ["array", "hashing", "two-pointers", "graph", "dynamic-programming"]
+# A small stand-in vocabulary. Real tags.yml has ~40; this is enough to prove
+# the loading rules while keeping failure output readable. It covers every tag
+# the two shipped worked examples use, so a prompt built against it can show
+# both of them.
+SAMPLE_TAGS = [
+    "array",
+    "hashing",
+    "two-pointers",
+    "graph",
+    "dynamic-programming",
+    "topological-sort",
+    "dfs",
+]
 
 
 def _write_tags(path: Path, tags: list[str]) -> Path:
@@ -43,6 +53,12 @@ def write_tags():
     """Write a tags.yml. A fixture rather than an import, so no test needs
     conftest on sys.path."""
     return _write_tags
+
+
+@pytest.fixture
+def sample_tags() -> list[str]:
+    """The stand-in vocabulary, for tests that assert against its contents."""
+    return list(SAMPLE_TAGS)
 
 
 @pytest.fixture
