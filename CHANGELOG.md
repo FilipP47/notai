@@ -11,4 +11,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md#releasing) for the exact steps.
 
 ## [Unreleased]
 
-Nothing yet. The project is still specification only.
+### Added
+
+- A note is ten frontmatter fields and three body sections, validated whenever
+  it is read or written.
+- Tags are validated against `taxonomy/tags.yml`. Adding a tag is an edit to
+  that file, never a code change.
+- Review intervals and the default defer length are configurable in
+  `taxonomy/review.yml`.
