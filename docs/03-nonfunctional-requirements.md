@@ -139,9 +139,14 @@ iteration, and prompts buried in string literals are painful to diff and review.
 | ID | Requirement | MVP |
 |---|---|---|
 | NFR-25 | API keys are read from environment variables only, never from a committed file. The variable per provider is listed in [FR-44](02-functional-requirements.md#provider-configuration) | yes |
-| NFR-26 | The project repo gitignores `.env`, `__pycache__/`, `*.pyc`, `.venv/`, and `notes/`. The notes repo gitignores `.proposals/`, written by FR-48 | yes |
+| NFR-26 | The project repo gitignores `.env`, `__pycache__/`, `*.pyc`, `.venv/`, and `/notes/`. The notes repo gitignores `.proposals/`, written by FR-48 | yes |
 | NFR-27 | Pinned dependency versions with a committed lockfile | yes |
 | NFR-28 | No draft, note, session, proposal, or index is ever tracked by the project repo. A clean `git status` in the project repo is empty however many notes exist | yes |
+
+The leading slash on `/notes/` is load-bearing. An unanchored `notes/` matches
+a directory of that name at any depth, which includes the Python package at
+`tools/src/notes/`: git hides the package, and a build backend that selects
+files by asking git then ships an empty wheel.
 
 A lockfile is cheap insurance against a compromised release of a dependency that
 sits directly in the path of an API key. The

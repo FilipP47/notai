@@ -43,8 +43,6 @@ offline test can reach are assigned a route in
 
 ## Project status
 
-Specification. No code exists yet. The first thing to build is
-[Phase 0](04-build-plan.md#phase-0-scaffolding).
-
-The spec was audited before implementation; the findings and the three design
-decisions they forced are in [review-findings.md](review-findings.md).
+Phases 0 to 6 of the [build plan](04-build-plan.md) are built and green. What
+remains is [Phase 7](04-build-plan.md#phase-7-notes-add), then the manual
+verification in [05-verification.md](05-verification.md).
