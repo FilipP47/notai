@@ -16,7 +16,7 @@ import datetime as dt
 import enum
 from typing import Annotated
 
-from pydantic import BaseModel, Field, create_model, field_validator
+from pydantic import BaseModel, Field, ValidationError, create_model, field_validator
 
 # Paths the model may claim to have inferred (FR-15). Objective and derived
 # facts only. Authored paths (title, complexity.mine, body.my_solution) are in
@@ -137,3 +137,23 @@ def build_note(tags: type[enum.Enum]) -> type[NoteBase]:
 def build_extraction(tags: type[enum.Enum]) -> type[ExtractionBase]:
     """The extraction model, with the runtime vocabulary as its tags type."""
     return create_model("Extraction", __base__=ExtractionBase, tags=(list[tags], ...))
+
+
+def first_error(err: ValidationError) -> str:
+    """One readable line out of a ValidationError.
+
+    Pydantic's own rendering carries a type code and a documentation URL,
+    which is noise in a lint report the author reads dozens of times.
+    """
+    first = err.errors()[0]
+    where = ".".join(str(part) for part in first["loc"])
+    message = first["msg"].removeprefix("Value error, ")
+
+    # Name the value that was rejected, which pydantic's message often omits.
+    # ascii() rather than repr(), so a value carrying a curly quote cannot put
+    # a non-ASCII character into lint's own output (NFR-11, FR-32).
+    got = first.get("input")
+    if isinstance(got, (str, int, float, bool)) and str(got) not in message:
+        message = f"{message}, got {ascii(got)}"
+
+    return f"{where}: {message}" if where else message

@@ -1,0 +1,70 @@
+name: lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      # --frozen fails if uv.lock is stale, which is NFR-27's whole point.
+      - name: Install
+        run: uv sync --frozen
+
+      # NFR-19: no network, no API key. NFR-21: the suite runs in under 10s.
+      - name: Tests
+        run: |
+          start=$(date +%s%N)
+          uv run pytest -q
+          elapsed=$(( ($(date +%s%N) - start) / 1000000 ))
+          echo "suite took ${elapsed}ms"
+          if [ "$elapsed" -gt 10000 ]; then
+            echo "NFR-21: the suite must run in under 10s"
+            exit 1
+          fi
+
+      # NFR-22: one module, one purpose. No module over 200 lines.
+      - name: Module size
+        run: |
+          status=0
+          for file in src/notes/*.py; do
+            lines=$(wc -l < "$file")
+            if [ "$lines" -gt 200 ]; then
+              echo "$file: $lines lines, over the 200-line limit"
+              status=1
+            fi
+          done
+          exit $status
+
+      # FR-34: notes lint is the gate. The author's real notes are private and
+      # are not in CI, so this runs against a throwaway root built from the two
+      # worked examples that ship with the tool.
+      - name: Lint a scratch notes root
+        run: |
+          root=$(mktemp -d)/notes
+          mkdir -p "$root"/{inbox,problems,sessions,taxonomy}
+          cp src/notes/prompts/examples/*.md "$root/problems/"
+          uv run python - "$root" <<'PY'
+          import pathlib, sys
+          import frontmatter, yaml
+          root = pathlib.Path(sys.argv[1])
+          used = sorted({
+              tag
+              for path in (root / "problems").glob("*.md")
+              for tag in frontmatter.loads(path.read_text())["tags"]
+          })
+          (root / "taxonomy" / "tags.yml").write_text(yaml.safe_dump({"tags": used}))
+          PY
+          uv run notes lint --notes-dir "$root"

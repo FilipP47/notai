@@ -9,9 +9,10 @@ import re
 from pathlib import Path
 
 import frontmatter as fm
+from pydantic import ValidationError
 
 from notes.render import INFERRED_SUFFIX, SECTIONS
-from notes.schema import build_note
+from notes.schema import build_note, first_error
 from notes.vocab import load_tags
 
 _FIELD_BY_HEADING = {heading: field for field, heading in SECTIONS}
@@ -54,7 +55,10 @@ def parse_note(text: str, note_model: type):
 
     data = dict(post.metadata)
     data["body"] = _parse_body(post.content)
-    return note_model(**data)
+    try:
+        return note_model(**data)
+    except ValidationError as err:
+        raise ParseError(first_error(err)) from err
 
 
 def load_note(path: Path, note_model: type):

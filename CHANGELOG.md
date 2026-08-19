@@ -44,3 +44,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md#releasing) for the exact steps.
   swept into an unrelated commit.
 - A session that fails validation is not saved, and the error names the file
   holding what you typed.
+- `notes lint` checks every note and session: the schema, the tag vocabulary,
+  `related` entries that point at nothing, sessions whose problem has no note,
+  and notes that have drifted from their earliest practice session. It reports
+  everything it finds, not just the first thing, and exits non-zero.
+- `notes lint` also reports any non-ASCII character in a note or the index,
+  with the file, line, column, and the codepoint, so the report itself stays
+  readable in a plain terminal.

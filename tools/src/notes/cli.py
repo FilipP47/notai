@@ -15,6 +15,7 @@ import typer
 
 from notes.git import GitError
 from notes.index import write_index
+from notes.lint import lint as run_lint
 from notes.record import RecordError, record_session
 from notes.review import build_review
 from notes.root import NotesRootError, require_notes_root
@@ -89,3 +90,17 @@ def session(
         raise typer.Exit(code=1) from err
 
     typer.echo(f"wrote {written}" if written else "nothing recorded")
+
+
+@app.command()
+def lint(notes_dir: NotesDir = None) -> None:
+    """Validate every note and session, and exit non-zero on any failure."""
+    root = _root(notes_dir)
+    findings = run_lint(root)
+    for finding in findings:
+        typer.echo(finding.render(root))
+
+    if findings:
+        typer.echo(f"{len(findings)} problem(s) found", err=True)
+        raise typer.Exit(code=1)
+    typer.echo("clean")

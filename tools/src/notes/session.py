@@ -17,6 +17,8 @@ from pathlib import Path
 import frontmatter as fm
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
+from notes.schema import first_error
+
 
 class SessionError(Exception):
     """A session file is not valid. The message names the file."""
@@ -102,7 +104,7 @@ def parse_session(text: str) -> Session:
     try:
         return Session(**data)
     except ValidationError as err:
-        raise SessionError(_first_message(err)) from err
+        raise SessionError(first_error(err)) from err
 
 
 def load_session(path: Path) -> Session:
@@ -161,10 +163,3 @@ def check_approach_rule(notes_root: Path, problem: str, sessions: list[Session])
                 " has no approach to describe"
             )
         seen_practice = True
-
-
-def _first_message(err: ValidationError) -> str:
-    first = err.errors()[0]
-    location = ".".join(str(part) for part in first["loc"])
-    message = first["msg"].removeprefix("Value error, ")
-    return f"{location}: {message}" if location else message
