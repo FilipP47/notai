@@ -1,0 +1,10 @@
+---
+{{ frontmatter }}---
+{% for section in sections %}
+
+## {{ section.heading }}{{ section.suffix }}
+{% if section.content %}
+
+{{ section.content }}
+{% endif %}
+{% endfor %}

@@ -53,3 +53,29 @@ def extraction_model(tags):
 def minimal_note() -> dict:
     """The least a note may carry: FR-4 makes everything else nullable."""
     return {"title": "Two Sum", "tags": ["array", "hashing"]}
+
+
+@pytest.fixture
+def full_note() -> dict:
+    """Every field populated, including one inferred body section, so a render
+    has something to put in every slot."""
+    return {
+        "title": "Two Sum",
+        "url": "https://leetcode.com/problems/two-sum/",
+        "difficulty": "easy",
+        "felt": 3,
+        "tags": ["array", "hashing"],
+        "related": ["three-sum"],
+        "solved_on": "2026-08-09",
+        "time_spent_min": 40,
+        "complexity": {
+            "mine": {"time": "O(n log n)", "space": "O(n)"},
+            "optimal": {"time": "O(n)", "space": "O(1)"},
+        },
+        "inferred": ["difficulty", "complexity.optimal", "body.optimal_approach"],
+        "body": {
+            "what_was_hard": "kept trying to sort before realising I needed\nthe original indices.",
+            "my_solution": "One pass hash map. Check for the complement before\ninserting, which handles the [3, 3] case.",
+            "optimal_approach": "One pass with a hash map is already optimal.",
+        },
+    }
