@@ -24,3 +24,13 @@ See [CONTRIBUTING.md](CONTRIBUTING.md#releasing) for the exact steps.
 - A `## hard` section in a draft is copied into the note word for word.
 - A section the model inferred rather than read is marked in the note with an
   `(inferred)` suffix on its heading.
+- `notes index` regenerates the notes README from the notes and sessions on
+  disk: problems by tag, by difficulty, what is missing a field, and totals.
+  It never reads the clock, so re-running it changes nothing on its own.
+- `notes review` lists what is due and what is coming up in the next 7 days,
+  most overdue first, 10 rows at a time. `--all` shows the rest.
+- A session records one attempt at one problem on one day: `practice` with a
+  felt rating, `defer` to push the date, or `retire` to stop scheduling it.
+  Re-solving a retired problem puts it back on the list.
+- Every command takes `--notes-dir` and honours `$NOTES_DIR`, defaulting to
+  `./notes`.

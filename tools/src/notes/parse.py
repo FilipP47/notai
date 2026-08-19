@@ -6,10 +6,13 @@ the two cannot drift apart.
 """
 
 import re
+from pathlib import Path
 
 import frontmatter as fm
 
 from notes.render import INFERRED_SUFFIX, SECTIONS
+from notes.schema import build_note
+from notes.vocab import load_tags
 
 _FIELD_BY_HEADING = {heading: field for field, heading in SECTIONS}
 _HEADING = re.compile(r"^##[ \t]+(.*?)[ \t]*$", re.MULTILINE)
@@ -52,3 +55,27 @@ def parse_note(text: str, note_model: type):
     data = dict(post.metadata)
     data["body"] = _parse_body(post.content)
     return note_model(**data)
+
+
+def load_note(path: Path, note_model: type):
+    """Read one note off disk."""
+    try:
+        return parse_note(path.read_text(encoding="utf-8"), note_model)
+    except ParseError:
+        raise
+    except Exception as err:
+        raise ParseError(f"{path}: {err}") from err
+
+
+def note_model_for(notes_root: Path) -> type:
+    """The note model bound to this notes root's vocabulary."""
+    return build_note(load_tags(notes_root / "taxonomy" / "tags.yml"))
+
+
+def load_notes(notes_root: Path) -> dict[str, object]:
+    """Every note in problems/, keyed by filename stem, in filename order."""
+    model = note_model_for(notes_root)
+    return {
+        path.stem: load_note(path, model)
+        for path in sorted((notes_root / "problems").glob("*.md"))
+    }

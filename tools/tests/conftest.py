@@ -16,6 +16,12 @@ def _write_tags(path: Path, tags: list[str]) -> Path:
     return path
 
 
+@pytest.fixture(autouse=True)
+def no_ambient_notes_dir(monkeypatch):
+    """No test may depend on the machine's own $NOTES_DIR (NFR-19)."""
+    monkeypatch.delenv("NOTES_DIR", raising=False)
+
+
 @pytest.fixture
 def write_tags():
     """Write a tags.yml. A fixture rather than an import, so no test needs
@@ -79,3 +85,75 @@ def full_note() -> dict:
             "optimal_approach": "One pass with a hash map is already optimal.",
         },
     }
+
+
+@pytest.fixture
+def notes_root(tmp_path: Path) -> Path:
+    """A notes root laid out the way Phase 0 leaves it, minus the git repo."""
+    root = tmp_path / "notes"
+    for name in ("inbox", "problems", "sessions", "taxonomy"):
+        (root / name).mkdir(parents=True)
+    _write_tags(root / "taxonomy" / "tags.yml", SAMPLE_TAGS)
+    (root / "taxonomy" / "review.yml").write_text(
+        yaml.safe_dump({"intervals": {1: 60, 2: 30, 3: 14, 4: 7, 5: 3}, "defer_days": 7}),
+        encoding="ascii",
+    )
+    return root
+
+
+@pytest.fixture
+def write_note(notes_root: Path):
+    """Put a note in problems/, built through the real schema and renderer so
+    a fixture can never be a shape the tool would not itself write."""
+
+    def _write(stem: str, **fields) -> Path:
+        from notes.render import render_note
+        from notes.schema import build_note
+        from notes.vocab import load_tags
+
+        model = build_note(load_tags(notes_root / "taxonomy" / "tags.yml"))
+        defaults = {
+            "title": stem.replace("-", " ").title(),
+            "url": f"https://leetcode.com/problems/{stem}/",
+            "difficulty": "medium",
+            "felt": 3,
+            "tags": ["array"],
+            "solved_on": "2026-01-01",
+            "time_spent_min": 30,
+            "complexity": {"mine": {"time": "O(n)", "space": "O(n)"}},
+            "body": {
+                "what_was_hard": "the indices.",
+                "my_solution": "a hash map.",
+                "optimal_approach": "the same hash map.",
+            },
+        }
+        path = notes_root / "problems" / f"{stem}.md"
+        path.write_text(render_note(model(**{**defaults, **fields})), encoding="ascii")
+        return path
+
+    return _write
+
+
+@pytest.fixture
+def write_session(notes_root: Path):
+    """Put a session in sessions/<stem>/<date>.md."""
+
+    def _write(stem: str, date: str, body: str = "", **fields) -> Path:
+        folder = notes_root / "sessions" / (fields.pop("folder", None) or stem)
+        folder.mkdir(parents=True, exist_ok=True)
+        data = {
+            "problem": fields.pop("problem", stem),
+            "reviewed_on": fields.pop("reviewed_on", date),
+            "kind": fields.pop("kind", "practice"),
+        }
+        if data["kind"] == "practice":
+            data.setdefault("felt", fields.pop("felt", 3))
+        data.update(fields)
+        path = folder / f"{date}.md"
+        text = "---\n" + yaml.safe_dump(data, sort_keys=False) + "---\n"
+        if body:
+            text += "\n" + body.strip() + "\n"
+        path.write_text(text, encoding="ascii")
+        return path
+
+    return _write
