@@ -34,3 +34,13 @@ See [CONTRIBUTING.md](CONTRIBUTING.md#releasing) for the exact steps.
   Re-solving a retired problem puts it back on the list.
 - Every command takes `--notes-dir` and honours `$NOTES_DIR`, defaulting to
   `./notes`.
+- `notes session <stem>` opens your editor on a pre-filled session, then saves
+  it and commits. Leaving the buffer empty or unchanged records nothing.
+- `notes session <stem> --defer [days]` and `--retire` record a session with no
+  editor at all. Deferring costs one line of typing.
+- The notes root becomes a git repository the first time the tool writes to it,
+  on branch `main`, and every session is committed as it lands. Only the files
+  a run actually wrote are staged, so a half-finished edit of your own is never
+  swept into an unrelated commit.
+- A session that fails validation is not saved, and the error names the file
+  holding what you typed.

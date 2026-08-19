@@ -22,6 +22,22 @@ def no_ambient_notes_dir(monkeypatch):
     monkeypatch.delenv("NOTES_DIR", raising=False)
 
 
+@pytest.fixture(autouse=True)
+def isolated_git(tmp_path: Path, monkeypatch) -> Path:
+    """Git runs against an empty config with an identity supplied by the
+    environment, so the suite neither reads the machine's git config nor needs
+    one to exist (NFR-19). Returns the global config file, for the test that
+    needs init.defaultBranch set to something other than main."""
+    config = tmp_path / "gitconfig"
+    config.write_text("", encoding="ascii")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
+    monkeypatch.setenv("GIT_CONFIG_SYSTEM", "/dev/null")
+    for role in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{role}_NAME", "NotAI Test")
+        monkeypatch.setenv(f"GIT_{role}_EMAIL", "test@example.invalid")
+    return config
+
+
 @pytest.fixture
 def write_tags():
     """Write a tags.yml. A fixture rather than an import, so no test needs
@@ -157,3 +173,38 @@ def write_session(notes_root: Path):
         return path
 
     return _write
+
+
+@pytest.fixture
+def stub_editor(tmp_path: Path, monkeypatch):
+    """Stub $EDITOR with a script that writes a fixed buffer. The suite never
+    launches a real editor.
+
+    The script also touches a marker file, so a test can prove the editor was
+    never invoked at all (FR-59).
+    """
+    marker = tmp_path / "editor-ran"
+
+    def _stub(content: str | None = None) -> Path:
+        script = tmp_path / "stub-editor.sh"
+        if content is None:  # leave the buffer exactly as it was found
+            body = f'touch "{marker}"\n'
+        else:
+            payload = tmp_path / "payload.md"
+            payload.write_text(content, encoding="ascii")
+            body = f'touch "{marker}"\ncat "{payload}" > "$1"\n'
+        script.write_text(f"#!/bin/sh\n{body}", encoding="ascii")
+        script.chmod(0o755)
+        monkeypatch.setenv("EDITOR", str(script))
+        return marker
+
+    return _stub
+
+
+@pytest.fixture
+def repo(notes_root: Path) -> Path:
+    """A notes root that is already a git repo, as every command leaves it."""
+    from notes.git import ensure_repo
+
+    ensure_repo(notes_root)
+    return notes_root

@@ -13,7 +13,9 @@ from typing import Annotated, Optional
 
 import typer
 
+from notes.git import GitError
 from notes.index import write_index
+from notes.record import RecordError, record_session
 from notes.review import build_review
 from notes.root import NotesRootError, require_notes_root
 
@@ -57,3 +59,33 @@ def review(
     """List the problems that are due and coming up."""
     root = _root(notes_dir)
     sys.stdout.write(build_review(root, dt.date.today(), show_all))
+
+
+@app.command()
+def session(
+    stem: Annotated[str, typer.Argument(help="The problem's filename stem.")],
+    notes_dir: NotesDir = None,
+    days: Annotated[
+        Optional[int],
+        typer.Argument(
+            help="Days to push the due date by, with --defer. Defaults to the"
+            " defer_days in taxonomy/review.yml.",
+        ),
+    ] = None,
+    defer: Annotated[
+        bool,
+        typer.Option("--defer", help="Push the due date instead of practising."),
+    ] = False,
+    retire: Annotated[
+        bool, typer.Option("--retire", help="Stop scheduling this problem.")
+    ] = False,
+) -> None:
+    """Record a session: a practice through $EDITOR, or a defer or retire."""
+    root = _root(notes_dir)
+    try:
+        written = record_session(root, stem, dt.date.today(), defer, days, retire)
+    except (RecordError, GitError) as err:
+        typer.echo(str(err), err=True)
+        raise typer.Exit(code=1) from err
+
+    typer.echo(f"wrote {written}" if written else "nothing recorded")

@@ -89,16 +89,28 @@ class Session(BaseModel):
         return self
 
 
-def load_session(path: Path) -> Session:
-    """Read one session file, checking it agrees with where it sits (FR-55)."""
-    post = fm.loads(path.read_text(encoding="utf-8"))
+def parse_session(text: str) -> Session:
+    """Validate session text that may not be on disk yet.
+
+    Split out from load_session so notes session can check what the author
+    typed before writing anything (FR-60).
+    """
+    post = fm.loads(text)
     data = dict(post.metadata)
     data["body"] = post.content
 
     try:
-        session = Session(**data)
+        return Session(**data)
     except ValidationError as err:
-        raise SessionError(f"{path}: {_first_message(err)}") from err
+        raise SessionError(_first_message(err)) from err
+
+
+def load_session(path: Path) -> Session:
+    """Read one session file, checking it agrees with where it sits (FR-55)."""
+    try:
+        session = parse_session(path.read_text(encoding="utf-8"))
+    except SessionError as err:
+        raise SessionError(f"{path}: {err}") from err
 
     if session.problem != path.parent.name:
         raise SessionError(
@@ -126,12 +138,12 @@ def load_sessions(notes_root: Path) -> dict[str, list[Session]]:
 
     for problem, sessions in by_problem.items():
         sessions.sort(key=lambda s: s.reviewed_on)
-        _check_approach_rule(notes_root, problem, sessions)
+        check_approach_rule(notes_root, problem, sessions)
 
     return by_problem
 
 
-def _check_approach_rule(notes_root: Path, problem: str, sessions: list[Session]) -> None:
+def check_approach_rule(notes_root: Path, problem: str, sessions: list[Session]) -> None:
     """FR-69: the first practice session has no predecessor to compare against,
     so it carries no approach. Every later one must."""
     seen_practice = False
