@@ -1,0 +1,32 @@
+[project]
+name = "notai"
+version = "0.1.0"
+description = "Formats shapeless LeetCode drafts into consistent notes and schedules them for re-solving"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic==2.13.4",
+    "pyyaml==6.0.3",
+    "jinja2==3.1.6",
+    "typer==0.27.1",
+    "python-frontmatter==1.3.0",
+    "instructor==1.15.4",
+]
+
+[project.scripts]
+notes = "notes.cli:app"
+
+[dependency-groups]
+dev = [
+    "pytest==9.1.1",
+    "time-machine==3.4.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/notes"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

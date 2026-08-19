@@ -1,0 +1,7 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+# Anchored: the notes root is at the repo root only. An unanchored "notes/"
+# would also match the Python package at tools/src/notes/.
+/notes/
