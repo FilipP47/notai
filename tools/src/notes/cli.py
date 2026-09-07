@@ -13,9 +13,12 @@ from typing import Annotated, Optional
 
 import typer
 
+from notes.backend import ModelNotConfigured
+from notes.extract import ExtractionFailed
 from notes.git import GitError
 from notes.index import write_index
 from notes.lint import lint as run_lint
+from notes.pipeline import AddError, add as run_add
 from notes.record import RecordError, record_session
 from notes.review import build_review
 from notes.root import NotesRootError, require_notes_root
@@ -41,6 +44,33 @@ def _root(notes_dir: Path | None) -> Path:
     except NotesRootError as err:
         typer.echo(str(err), err=True)
         raise typer.Exit(code=2) from err
+
+
+def _show_and_confirm(proposal: str) -> bool:
+    """The proposal, then the one question. FR-43 has already refused a
+    collision, so there is no existing note to diff against: the whole file
+    is the change."""
+    typer.echo(proposal)
+    return typer.confirm("write this note?")
+
+
+@app.command()
+def add(
+    file: Annotated[
+        Optional[Path],
+        typer.Argument(help="The draft to format. Defaults to the first in inbox/."),
+    ] = None,
+    notes_dir: NotesDir = None,
+) -> None:
+    """Format one draft from inbox/ into a note, and commit it."""
+    root = _root(notes_dir)
+    try:
+        outcome = run_add(root, file, confirm=_show_and_confirm)
+    except (AddError, RecordError, ExtractionFailed, ModelNotConfigured, GitError) as err:
+        typer.echo(str(err), err=True)
+        raise typer.Exit(code=1) from err
+
+    typer.echo(outcome.message)
 
 
 @app.command()

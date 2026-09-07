@@ -90,6 +90,16 @@ def ensure_repo(root: Path) -> None:
     commit(root, "chore: initialise the notes repo")
 
 
+def tracked(root: Path, path: Path) -> bool:
+    """Whether git already knows this path.
+
+    Nothing in the tool commits a draft, so inbox/ is usually untracked and
+    an accepted add has no deletion to stage. Staging one anyway is a fatal
+    pathspec error, which would turn a saved note into a failed run.
+    """
+    return bool(git(root, "ls-files", "--", str(path)).strip())
+
+
 def stage(root: Path, *paths: Path) -> None:
     """FR-49: stage exactly these paths and nothing else.
 

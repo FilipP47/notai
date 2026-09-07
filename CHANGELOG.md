@@ -56,3 +56,19 @@ See [CONTRIBUTING.md](CONTRIBUTING.md#releasing) for the exact steps.
 - `notes lint` also reports any non-ASCII character in a note or the index,
   with the file, line, column, and the codepoint, so the report itself stays
   readable in a plain terminal.
+- `notes add` turns one draft into a note: it reads the draft, asks the model
+  for the fields the model is allowed to fill, shows you the result, and on
+  your yes writes the note, deletes the draft, regenerates the index, and
+  commits the lot as `add: <stem>`. With no argument it takes the
+  alphabetically first draft in `inbox/`; an empty `inbox/` says so and exits 0.
+- The personal fields of an accepted note - `felt`, `solved_on`,
+  `time_spent_min`, and What was hard - are copied from the draft after the
+  model has answered, so nothing the model returns can reach them.
+- An accepted `notes add` also writes session 1, dated from the draft's
+  `solved`, when the draft header carried both `solved` and `felt`. A header
+  missing either still produces a note, just an unscheduled one.
+- A draft whose filename already has a note in `problems/` is refused before
+  the model is called, naming the existing note.
+- Nothing removes a draft except a note landing in `problems/`. A rejected
+  proposal, a provider error, and three failed attempts all leave `inbox/`
+  exactly as it was.
