@@ -49,7 +49,7 @@ def backend(monkeypatch):
 
     def _install(*payloads: object) -> FakeBackend:
         fake = FakeBackend(*(payloads or (PROPOSED,)))
-        monkeypatch.setattr("notes.pipeline.make_backend", lambda: fake)
+        monkeypatch.setattr("notes.pipeline.make_backend", lambda _root: fake)
         return fake
 
     return _install

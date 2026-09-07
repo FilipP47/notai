@@ -4,17 +4,26 @@ One protocol with one method, so every model call in the tool goes through a
 single place. That is what lets the whole pipeline run offline against
 FakeBackend, with no network and no API key (NFR-19).
 
-Provider selection is one environment variable (NFR-17). Keys are read from
-the environment and never from a committed file (NFR-25).
+Provider selection is one line in taxonomy/model.yml (NFR-17). Keys are read
+from the environment and never from a committed file (NFR-25).
+
+The split is deliberate. A model is a setting you pick once and keep, so it
+belongs with the other settings the author curates. A key is a secret, so it
+belongs nowhere on disk.
 """
 
 import os
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Protocol, runtime_checkable
 
+import yaml
 from pydantic import BaseModel
 
-MODEL_VAR = "NOTES_MODEL"
+# FR-44. Beside tags.yml and review.yml, and read the same way: the file may
+# be absent, and a missing key falls back rather than failing.
+MODEL_FILE = Path("taxonomy") / "model.yml"
+DEFAULT_MODEL = "google/gemini-2.5-flash"
 
 # FR-44. Only providers whose key variable does not follow the usual
 # <PROVIDER>_API_KEY shape need a row here, which is what keeps adding one a
@@ -23,7 +32,7 @@ PROVIDER_KEYS = {"google": "GEMINI_API_KEY"}
 
 
 class ModelNotConfigured(Exception):
-    """NOTES_MODEL, or the key its provider needs, is not set."""
+    """The configured model is unusable, or the key it needs is not set."""
 
 
 @runtime_checkable
@@ -39,31 +48,39 @@ def key_variable(provider: str) -> str:
     return PROVIDER_KEYS.get(provider, f"{provider.upper()}_API_KEY")
 
 
-def require_model(env: Mapping[str, str] | None = None) -> str:
-    """FR-44: refuse before any file is read, naming the missing variable.
+def load_model(notes_root: Path) -> str:
+    """FR-44: the model is a provider/model string in taxonomy/model.yml.
 
-    Failing here rather than after the draft is read means a misconfigured
-    machine costs you an error message, not a half-finished run.
+    Absent file or absent key falls back to DEFAULT_MODEL, so a notes root
+    that has never been configured still runs.
+    """
+    path = notes_root / MODEL_FILE
+    if not path.exists():
+        return DEFAULT_MODEL
+
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    return str(data.get("model") or DEFAULT_MODEL)
+
+
+def require_model(notes_root: Path, env: Mapping[str, str] | None = None) -> str:
+    """FR-44: refuse before the draft is read, naming what has to be fixed.
+
+    Failing here rather than mid-run means a misconfigured machine costs you
+    an error message, not a half-finished run.
     """
     environment = os.environ if env is None else env
-
-    model = environment.get(MODEL_VAR)
-    if not model:
-        raise ModelNotConfigured(
-            f"{MODEL_VAR} is not set. It is a provider/model string, for"
-            " example google/gemini-2.5-flash or groq/llama-3.3-70b-versatile"
-        )
+    model = load_model(notes_root)
 
     provider, separator, name = model.partition("/")
     if not separator or not name:
         raise ModelNotConfigured(
-            f"{MODEL_VAR} is {model}, which is not a provider/model string."
-            " Try google/gemini-2.5-flash"
+            f"model is {model} in {notes_root / MODEL_FILE}, which is not a"
+            f" provider/model string. Try {DEFAULT_MODEL}"
         )
 
     key = key_variable(provider)
     if not environment.get(key):
-        raise ModelNotConfigured(f"{MODEL_VAR} is {model}, but {key} is not set")
+        raise ModelNotConfigured(f"the model is {model}, but {key} is not set")
     return model
 
 

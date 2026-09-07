@@ -48,9 +48,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md#releasing) for the exact steps.
   `related` entries that point at nothing, sessions whose problem has no note,
   and notes that have drifted from their earliest practice session. It reports
   everything it finds, not just the first thing, and exits non-zero.
-- The model is chosen with `NOTES_MODEL`, a `provider/model` string. Its
-  provider's API key is read from the environment, and a missing one is
-  reported by name before any file is read.
+- The model is chosen in `taxonomy/model.yml`, a `provider/model` string,
+  defaulting to `google/gemini-2.5-flash` when the file is absent. Its
+  provider's API key is the one thing read from the environment, and a missing
+  key is reported by name before the draft is read.
 - A proposal that fails validation is sent back to the model with the error,
   up to three attempts, then the run stops without writing anything.
 - `notes lint` also reports any non-ASCII character in a note or the index,

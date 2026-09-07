@@ -289,8 +289,10 @@ Files: `backend.py`, `extract.py`, `prompts/extract.md`
 | The prompt contains no personal frontmatter from the draft | FR-16 |
 | The prompt instructs the model to leave fields null | NFR-10 |
 | A `related:` entry not in that list is rejected | FR-19 |
-| `NOTES_MODEL` unset exits non-zero naming the variable | FR-44 |
-| A set `NOTES_MODEL` with no matching key variable does the same | FR-44 |
+| An absent `taxonomy/model.yml` falls back to the default model | FR-44 |
+| A `model` that is not a `provider/model` string exits non-zero naming the file | FR-44 |
+| A model with no matching key variable exits non-zero naming the variable | FR-44 |
+| `NOTES_MODEL` in the environment is ignored | FR-44 |
 
 The prompt is a file (NFR-24). It must carry:
 
@@ -304,7 +306,7 @@ The prompt is a file (NFR-24). It must carry:
 
 `InstructorBackend` is written last and is thin: build the client, call it,
 return the model. Verify that `instructor.from_provider` accepts each
-`NOTES_MODEL` string in the
+`model` string in the
 [provider table](02-functional-requirements.md#provider-configuration).
 
 ## Phase 7: `notes add`

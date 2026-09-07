@@ -102,7 +102,7 @@ suite.
 | ID | Requirement | MVP |
 |---|---|---|
 | NFR-16 | Usable at zero cost: 20 notes per day stays inside the Google AI Studio and Groq free tiers | yes |
-| NFR-17 | Provider is swappable by setting `NOTES_MODEL`, with no code change | yes |
+| NFR-17 | Provider is swappable by editing `taxonomy/model.yml`, with no code change | yes |
 | NFR-18 | Runs on Linux with Python 3.11+, installed via `uv sync` | yes |
 
 ## Testability

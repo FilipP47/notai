@@ -44,13 +44,13 @@ class Outcome:
     note: Path | None = None
 
 
-def make_backend() -> Backend:
-    """FR-36: the real backend, built from NOTES_MODEL.
+def make_backend(root: Path) -> Backend:
+    """FR-36: the real backend, built from taxonomy/model.yml.
 
     A function rather than a constructor call at the call site, so the suite
     can replace the whole LLM seam in one line and run offline (NFR-19).
     """
-    return InstructorBackend(require_model())
+    return InstructorBackend(require_model(root))
 
 
 def choose_draft(root: Path, given: Path | None) -> Path | None:
@@ -147,7 +147,7 @@ def add(
     confirm: Callable[[str], bool] = lambda _: True,
 ) -> Outcome:
     """Run one draft through the pipeline. One draft per run."""
-    backend = backend or make_backend()  # FR-44, before any file is read
+    backend = backend or make_backend(root)  # FR-44, before the draft is read
     preflight(root)  # FR-51 then FR-48
 
     draft_path = choose_draft(root, given)

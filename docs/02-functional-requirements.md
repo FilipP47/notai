@@ -78,7 +78,7 @@ non-zero on failure, and no step after a failure runs.
 3. Refuse a root mid-merge, mid-rebase, or mid-cherry-pick (FR-51).
 4. `git init -b main` if the root is not yet a repo (FR-48).
 5. The command's own guard: FR-43 for `add`, FR-58 and FR-59 for `session`.
-6. `NOTES_MODEL` and its key variable, for `add` only (FR-44).
+6. The configured model and its key variable, for `add` only (FR-44).
 
 Step 2 refuses a missing directory while step 4 happily creates a repo, which
 looks inconsistent until you consider the failure it prevents: a typo'd
@@ -617,23 +617,38 @@ extraction, on data the model never saw.
 | ID | Requirement | MVP |
 |---|---|---|
 | FR-35 | A `Backend` protocol with one method: `extract(text, schema, context) -> model` | yes |
-| FR-36 | `InstructorBackend` using `instructor.from_provider(...)`, model from `NOTES_MODEL` | yes |
+| FR-36 | `InstructorBackend` using `instructor.from_provider(...)`, model from `taxonomy/model.yml` | yes |
 | FR-37 | `FakeBackend` returning canned models, used by the test suite | yes |
-| FR-44 | `NOTES_MODEL` unset, or its provider's key variable unset, exits non-zero naming the missing variable before any file is read | yes |
+| FR-44 | A `model` that is not a `provider/model` string exits non-zero naming `taxonomy/model.yml`, and a provider whose key variable is unset exits non-zero naming that variable. Both refuse before the draft is read | yes |
 | FR-38 | `CliAgentBackend` shelling out to `claude -p` or `codex exec` | later |
 
 ### Provider configuration
 
-`NOTES_MODEL` is an `instructor.from_provider` string: `provider/model`.
+The model is the `model` key in `taxonomy/model.yml`, an `instructor.from_provider`
+string: `provider/model`. An absent file, or an absent key, falls back to
+`google/gemini-2.5-flash`.
 
-| Provider | `NOTES_MODEL` | Key variable |
+```yaml
+# notes/taxonomy/model.yml
+model: google/gemini-2.5-flash
+```
+
+The model is a setting, so it lives with the settings. The key is a secret, so
+it lives only in the environment (NFR-25). That split is the whole rule.
+
+| Provider | `model` | Key variable |
 |---|---|---|
 | Google AI Studio | `google/gemini-2.5-flash` | `GEMINI_API_KEY` |
 | Groq | `groq/llama-3.3-70b-versatile` | `GROQ_API_KEY` |
 | OpenAI | `openai/gpt-4o-mini` | `OPENAI_API_KEY` |
 
 The first two have free tiers, which is what NFR-16 is about. Adding a provider
-is a row here plus an environment variable, never a code change (NFR-17).
+is a row here, a line in `model.yml`, and one exported key, never a code change
+(NFR-17).
+
+Note that `instructor` does not ship the provider SDKs. `google/...` needs
+`google-genai` and `groq/...` needs `groq`, so a provider outside the installed
+set is a dependency add as well.
 
 ### Library choice
 

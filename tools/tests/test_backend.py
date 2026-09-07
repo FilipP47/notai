@@ -6,9 +6,16 @@ real model is exercised only by the manual tests in Phase 8.
 """
 
 import pytest
+import yaml
 from pydantic import ValidationError
 
-from notes.backend import Backend, FakeBackend, ModelNotConfigured, require_model
+from notes.backend import (
+    DEFAULT_MODEL,
+    Backend,
+    FakeBackend,
+    ModelNotConfigured,
+    require_model,
+)
 from notes.extract import ExtractionFailed, build_prompt, extract
 
 GOOD = {
@@ -249,21 +256,65 @@ def test_a_worked_example_carries_no_personal_field(notes_root):
 
 
 # --- provider configuration, FR-44 --------------------------------------------
+#
+# The model is a setting, not a secret, so it lives in the notes repo beside
+# the other settings the author curates. Only the key is environmental.
 
 
-def test_an_unset_model_variable_is_refused_by_name():
-    """FR-44: NOTES_MODEL unset exits non-zero naming the variable, before any
-    file is read."""
+def _write_model(notes_root, value):
+    path = notes_root / "taxonomy" / "model.yml"
+    path.write_text(yaml.safe_dump({"model": value}), encoding="ascii")
+    return path
+
+
+def test_the_model_comes_from_the_config_file(notes_root):
+    """FR-44: the model is read from taxonomy/model.yml."""
+    _write_model(notes_root, "groq/llama-3.3-70b-versatile")
+    model = require_model(notes_root, {"GROQ_API_KEY": "x"})
+    assert model == "groq/llama-3.3-70b-versatile"
+
+
+def test_the_environment_cannot_set_the_model(notes_root):
+    """FR-44: only the key lives in the environment, so a stale NOTES_MODEL
+    left over in a shell cannot quietly override the file."""
+    _write_model(notes_root, "groq/llama-3.3-70b-versatile")
+    env = {
+        "GROQ_API_KEY": "x",
+        "NOTES_MODEL": "openai/gpt-4o-mini",
+        "OPENAI_API_KEY": "x",
+    }
+    assert require_model(notes_root, env) == "groq/llama-3.3-70b-versatile"
+
+
+def test_an_absent_config_file_falls_back_to_the_default(notes_root):
+    """FR-44: a notes root that has never been configured still runs, so the
+    only thing a fresh machine must supply is the key."""
+    assert require_model(notes_root, {"GEMINI_API_KEY": "x"}) == DEFAULT_MODEL
+
+
+def test_a_config_file_with_no_model_key_falls_back_to_the_default(notes_root):
+    """FR-44: same rule as taxonomy/review.yml, which defaults per missing
+    key rather than demanding a complete file."""
+    (notes_root / "taxonomy" / "model.yml").write_text("# nothing set\n", encoding="ascii")
+    assert require_model(notes_root, {"GEMINI_API_KEY": "x"}) == DEFAULT_MODEL
+
+
+def test_a_model_with_no_key_variable_is_refused_by_name(notes_root):
+    """FR-44: the provider's key variable is named, before the draft is read."""
+    _write_model(notes_root, "google/gemini-2.5-flash")
     with pytest.raises(ModelNotConfigured) as caught:
-        require_model({})
-    assert "NOTES_MODEL" in str(caught.value)
-
-
-def test_a_model_with_no_key_variable_is_refused_by_name():
-    """FR-44: or its provider's key variable unset."""
-    with pytest.raises(ModelNotConfigured) as caught:
-        require_model({"NOTES_MODEL": "google/gemini-2.5-flash"})
+        require_model(notes_root, {})
     assert "GEMINI_API_KEY" in str(caught.value)
+
+
+def test_a_model_string_with_no_provider_names_the_file(notes_root):
+    """FR-44: a malformed model names the file holding it, because that file
+    is what has to be edited to fix it."""
+    path = _write_model(notes_root, "gemini-2.5-flash")
+    with pytest.raises(ModelNotConfigured) as caught:
+        require_model(notes_root, {"GEMINI_API_KEY": "x"})
+    assert str(path) in str(caught.value)
+    assert "gemini-2.5-flash" in str(caught.value)
 
 
 @pytest.mark.parametrize(
@@ -274,18 +325,15 @@ def test_a_model_with_no_key_variable_is_refused_by_name():
         ("openai/gpt-4o-mini", "OPENAI_API_KEY"),
     ],
 )
-def test_each_documented_provider_resolves(model, key):
-    """NFR-17: provider is swappable by setting NOTES_MODEL, no code change."""
-    assert require_model({"NOTES_MODEL": model, key: "x"}) == model
+def test_each_documented_provider_resolves(notes_root, model, key):
+    """NFR-17: provider is swappable by editing taxonomy/model.yml, with no
+    code change."""
+    _write_model(notes_root, model)
+    assert require_model(notes_root, {key: "x"}) == model
 
 
-def test_an_unknown_provider_falls_back_to_a_conventional_key():
+def test_an_unknown_provider_falls_back_to_a_conventional_key(notes_root):
     """NFR-17: a provider not in the table is not a code change either, as
     long as it names its key the usual way."""
-    assert require_model({"NOTES_MODEL": "mistral/large", "MISTRAL_API_KEY": "x"})
-
-
-def test_a_model_string_with_no_provider_is_refused():
-    """NOTES_MODEL is a provider/model string."""
-    with pytest.raises(ModelNotConfigured):
-        require_model({"NOTES_MODEL": "gemini-2.5-flash"})
+    _write_model(notes_root, "mistral/large")
+    assert require_model(notes_root, {"MISTRAL_API_KEY": "x"})
