@@ -49,10 +49,19 @@ def git(root: Path, *args: str) -> str:
 
 
 def is_repo(root: Path) -> bool:
+    """Whether root is a repo in its own right.
+
+    Not whether it is inside one. The notes root lives inside the project
+    repo's working tree, so --is-inside-work-tree answers about the project
+    repo and every caller here would then address the wrong repository.
+    Gitignoring the directory does not change that: ignoring decides what is
+    tracked, not what is inside the worktree.
+    """
     try:
-        return git(root, "rev-parse", "--is-inside-work-tree").strip() == "true"
+        toplevel = git(root, "rev-parse", "--show-toplevel").strip()
     except GitError:
         return False
+    return Path(toplevel).resolve() == root.resolve()
 
 
 def git_dir(root: Path) -> Path:

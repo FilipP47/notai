@@ -6,7 +6,16 @@ no new dependency sits near the API keys.
 
 import pytest
 
-from notes.git import GitError, commit, ensure_repo, git, in_progress, is_repo, stage
+from notes.git import (
+    GitError,
+    commit,
+    ensure_repo,
+    git,
+    git_dir,
+    in_progress,
+    is_repo,
+    stage,
+)
 
 
 def test_a_root_that_is_not_a_repo_gets_one(notes_root):
@@ -41,6 +50,32 @@ def test_the_branch_is_main_whatever_the_machine_says(notes_root, isolated_git):
     ensure_repo(notes_root)
 
     assert git(notes_root, "rev-parse", "--abbrev-ref", "HEAD").strip() == "main"
+
+
+def test_a_notes_root_inside_another_repo_gets_its_own(nested_root):
+    """FR-48: the real layout. The notes root sits inside the project repo's
+    working tree, so asking whether the root is inside a repo answers about
+    the wrong one. Being gitignored does not help: ignoring a path decides
+    whether it is tracked, not whether it is inside the worktree.
+    """
+    assert not is_repo(nested_root)
+    ensure_repo(nested_root)
+
+    assert (nested_root / ".git").is_dir()
+    assert git_dir(nested_root) == (nested_root / ".git").resolve()
+    assert git(nested_root, "rev-parse", "--abbrev-ref", "HEAD").strip() == "main"
+
+
+def test_a_nested_root_commits_into_its_own_repo(nested_root):
+    """FR-48 with NFR-28: the notes are committed to the notes repo, and the
+    surrounding repo is left exactly as it was."""
+    outer = nested_root.parent
+    before = git(outer, "rev-parse", "HEAD").strip()
+    ensure_repo(nested_root)
+
+    assert git(nested_root, "ls-files").split() == [".gitignore"]
+    assert git(outer, "rev-parse", "HEAD").strip() == before
+    assert git(outer, "status", "--porcelain").strip() == ""
 
 
 def test_an_existing_repo_is_left_alone(notes_root):

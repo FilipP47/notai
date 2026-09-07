@@ -147,6 +147,28 @@ def notes_root(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
+def nested_root(tmp_path: Path) -> Path:
+    """A notes root inside another repo's working tree, gitignored by it.
+
+    This is the layout the tool actually runs in, and the one no other
+    fixture reproduces: notes_root sits under tmp_path, outside any repo.
+    """
+    from notes.git import git
+
+    outer = tmp_path / "project"
+    root = outer / "notes"
+    for name in ("inbox", "problems", "sessions", "taxonomy"):
+        (root / name).mkdir(parents=True)
+    _write_tags(root / "taxonomy" / "tags.yml", SAMPLE_TAGS)
+
+    git(outer, "init", "-b", "main")
+    (outer / ".gitignore").write_text("/notes/\n", encoding="ascii")
+    git(outer, "add", ".gitignore")
+    git(outer, "commit", "-m", "outer repo")
+    return root
+
+
+@pytest.fixture
 def write_note(notes_root: Path):
     """Put a note in problems/, built through the real schema and renderer so
     a fixture can never be a shape the tool would not itself write."""
