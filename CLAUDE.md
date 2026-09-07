@@ -16,8 +16,7 @@ Python - no remote, no hosting account. See
 [Where the notes live](docs/02-functional-requirements.md#where-the-notes-live)
 and [Version control](docs/02-functional-requirements.md#version-control).
 
-Status: specification, no code yet. Read [docs/README.md](docs/README.md) first,
-then start at [Phase 0](docs/04-build-plan.md#phase-0-scaffolding).
+Status: the MVP is built and green, phases 0 to 7. Read [docs/README.md](docs/README.md) first, then start at [Phase 8](docs/04-build-plan.md#phase-8-manual-verification), the manual verification against a real model.
 
 ## Rules that need the author's approval to change
 

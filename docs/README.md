@@ -43,6 +43,4 @@ offline test can reach are assigned a route in
 
 ## Project status
 
-Phases 0 to 6 of the [build plan](04-build-plan.md) are built and green. What
-remains is [Phase 7](04-build-plan.md#phase-7-notes-add), then the manual
-verification in [05-verification.md](05-verification.md).
+Phases 0 to 7 of the [build plan](04-build-plan.md) are built and green, so the MVP is complete. What remains is [Phase 8](04-build-plan.md#phase-8-manual-verification), the manual verification in [05-verification.md](05-verification.md), which needs a real model and twenty real problems.
