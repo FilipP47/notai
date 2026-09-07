@@ -32,8 +32,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md#releasing) for the exact steps.
 - A session records one attempt at one problem on one day: `practice` with a
   felt rating, `defer` to push the date, or `retire` to stop scheduling it.
   Re-solving a retired problem puts it back on the list.
-- Every command takes `--notes-dir` and honours `$NOTES_DIR`, defaulting to
-  `./notes`.
+- The notes root is worked out rather than configured: it is the `notes/`
+  directory beside the code, so every command resolves to the same place from
+  any working directory. `--notes-dir` overrides it for a one-off.
 - `notes session <stem>` opens your editor on a pre-filled session, then saves
   it and commits. Leaving the buffer empty or unchanged records nothing.
 - `notes session <stem> --defer [days]` and `--retire` record a session with no

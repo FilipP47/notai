@@ -29,7 +29,7 @@ Tool paths are written in full from the project repo root
 
 | ID | Requirement | MVP |
 |---|---|---|
-| FR-45 | The notes root resolves as `--notes-dir`, else `$NOTES_DIR`, else `./notes` | yes |
+| FR-45 | The notes root resolves as `--notes-dir`, else the `notes/` directory beside the code, found from the package location rather than the working directory | yes |
 | FR-46 | A notes root that is missing or is not a directory exits non-zero naming the resolved path, before any other work | yes |
 | FR-47 | No command reads or writes outside the notes root, except the tool's own templates and prompts | yes |
 
@@ -574,9 +574,12 @@ with.
 Two loops, one command each. `notes add` captures a problem you just solved;
 `notes session` records that you came back to it.
 
-Every command takes `--notes-dir` and every command honours `$NOTES_DIR` (FR-45).
-Run from the project root with the notes repo checked out at `notes/` and neither
-is needed.
+Every command takes `--notes-dir`, and no command needs it (FR-45). The notes
+root is worked out from where the code itself lives, so `notes review` resolves
+to the same directory whether it is typed in the project root, in `/tmp`, or in
+your home directory. Nothing is read from the environment: a location that an
+exported variable can change is a location a stale shell can redirect a commit
+to.
 
 With no `[file]` argument, `notes add` takes the alphabetically first draft in
 `inbox/`. An empty `inbox/` exits 0 with a message. One draft per run: a second

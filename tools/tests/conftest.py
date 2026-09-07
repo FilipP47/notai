@@ -6,6 +6,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from notes.root import DEFAULT as ANCHORED_DEFAULT  # captured before the guard
+
 # A small stand-in vocabulary. Real tags.yml has ~40; this is enough to prove
 # the loading rules while keeping failure output readable. It covers every tag
 # the two shipped worked examples use, so a prompt built against it can show
@@ -27,9 +29,20 @@ def _write_tags(path: Path, tags: list[str]) -> Path:
 
 
 @pytest.fixture(autouse=True)
-def no_ambient_notes_dir(monkeypatch):
-    """No test may depend on the machine's own $NOTES_DIR (NFR-19)."""
-    monkeypatch.delenv("NOTES_DIR", raising=False)
+def no_ambient_notes_root(tmp_path, monkeypatch):
+    """No test may resolve to the author's real notes (NFR-19, FR-47).
+
+    The default is anchored to this checkout, so a command run without
+    --notes-dir would otherwise write into the notes being curated.
+    """
+    monkeypatch.setattr("notes.root.DEFAULT", tmp_path / "unset-notes-root")
+
+
+@pytest.fixture
+def anchored_default() -> Path:
+    """The real FR-45 default, captured at import before the guard above
+    replaces it. Only the tests that assert the anchor itself need it."""
+    return ANCHORED_DEFAULT
 
 
 @pytest.fixture(autouse=True)

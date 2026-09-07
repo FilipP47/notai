@@ -52,33 +52,21 @@ def test_a_notes_root_that_is_a_file_exits_non_zero(tmp_path):
     assert str(a_file) in result.output
 
 
-def test_the_flag_beats_the_environment(notes_root, write_note, tmp_path):
-    """FR-45: --notes-dir beats $NOTES_DIR."""
+def test_the_flag_beats_the_default(notes_root, write_note):
+    """FR-45: --notes-dir points at a root other than the anchored default."""
     write_note("two-sum")
-    result = run(
-        "index", "--notes-dir", str(notes_root), env={"NOTES_DIR": str(tmp_path / "nope")}
-    )
+    result = run("index", "--notes-dir", str(notes_root))
 
     assert result.exit_code == 0
     assert (notes_root / "README.md").exists()
 
 
-def test_the_environment_is_used_when_the_flag_is_absent(notes_root, write_note):
-    """FR-45: else $NOTES_DIR."""
+def test_the_environment_cannot_set_the_notes_root(notes_root, write_note, monkeypatch):
+    """FR-45: NOTES_DIR is not consulted, so a stale one cannot redirect a
+    write away from the anchored root."""
     write_note("two-sum")
-    result = run("index", env={"NOTES_DIR": str(notes_root)})
-
-    assert result.exit_code == 0
-    assert (notes_root / "README.md").exists()
-
-
-def test_the_default_is_notes_under_the_working_directory(
-    notes_root, write_note, monkeypatch
-):
-    """FR-45: else ./notes."""
-    write_note("two-sum")
-    monkeypatch.chdir(notes_root.parent)
-    result = run("index")
+    monkeypatch.setattr("notes.root.DEFAULT", notes_root)
+    result = run("index", env={"NOTES_DIR": str(notes_root.parent / "nope")})
 
     assert result.exit_code == 0
     assert (notes_root / "README.md").exists()

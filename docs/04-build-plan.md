@@ -165,7 +165,9 @@ of it.
 
 | Test | Covers |
 |---|---|
-| `--notes-dir` beats `$NOTES_DIR`, which beats the `./notes` default | FR-45 |
+| `--notes-dir` beats the default, which is `notes/` beside the code | FR-45 |
+| The default is the same from two different working directories | FR-45 |
+| `$NOTES_DIR` in the environment is ignored | FR-45 |
 | A missing notes root exits non-zero naming the resolved path | FR-46 |
 | A notes root that is a file, not a directory, does the same | FR-46 |
 | A practice session round-trips through the schema | FR-53, FR-54 |
